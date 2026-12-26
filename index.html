@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#9d174d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Velvet AI — Intimacy & Wellness</title>
+  <style>
+    :root {
+      --bg: #12080f;
+      --bg-glow: radial-gradient(circle at top right, #3b0d26 0%, #12080f 60%);
+      --surface: rgba(34, 15, 29, 0.92);
+      --surface-soft: #2a1223;
+      --border: rgba(244, 114, 182, 0.22);
+      --text: #fdf2f8;
+      --muted: #d1a3b8;
+      --accent: #be185d;
+      --accent-bright: #f472b6;
+      --gold: #e8c391;
+      --user-bubble: linear-gradient(135deg, #be185d, #831843);
+      --ai-bubble: #2d1425;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      background-image: var(--bg-glow);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    select.lang-select {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      outline: none;
+    }
+    #installBtn {
+      display: none;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Main Shell */
+    .app-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 12px;
+      gap: 8px;
+    }
+    .panel.active { display: flex; }
+
+    /* Chat Logs */
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 4px 2px 8px;
+    }
+    .bubble {
+      max-width: 86%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      line-height: 1.5;
+      font-size: 0.94rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: var(--user-bubble);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble.ai {
+      align-self: flex-start;
+      background: var(--ai-bubble);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* Quick-Topic Chips */
+    .chips-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+    .chip {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--gold);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip:hover { background: var(--accent); color: #fff; }
+
+    /* Input Bar */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .input-row input, .journal-form textarea, .journal-form select {
+      flex: 1;
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn.secondary {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--gold);
+    }
+
+    /* Myth-Buster Cards (Swipeable) */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 12px;
+    }
+    .card-carousel {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 8px;
+    }
+    .myth-card {
+      min-width: 85%;
+      scroll-snap-align: center;
+      background: linear-gradient(160deg, #331429, #1f0c19);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .myth-badge {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-bright);
+      font-weight: 700;
+    }
+    .myth-card h3 { font-size: 1.02rem; color: var(--gold); }
+    .myth-card p { font-size: 0.9rem; line-height: 1.5; color: var(--text); }
+
+    /* Journal */
+    .journal-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .journal-entry {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .journal-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* Image Generator */
+    .img-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .img-controls select {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 8px;
+    }
+    .img-stage {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      gap: 10px;
+    }
+    .img-stage img {
+      max-width: 100%;
+      max-height: 55vh;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .gallery-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-top: 4px;
+      flex-shrink: 0;
+    }
+    .gallery-strip img {
+      width: 60px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    /* Navigation Tabs */
+    nav.tabs {
+      display: flex;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+      flex-shrink: 0;
+    }
+    nav.tabs button {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 10px 4px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    nav.tabs button.active {
+      color: var(--accent-bright);
+      font-weight: 600;
+      border-top: 2px solid var(--accent-bright);
+    }
+
+    /* Desktop Layout */
+    @media (min-width: 768px) {
+      .app-container {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+      }
+      nav.tabs {
+        order: -1;
+        border-top: none;
+        border-bottom: 1px solid var(--border);
+        max-width: 920px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      nav.tabs button {
+        flex-direction: row;
+        justify-content: center;
+        font-size: 0.88rem;
+        padding: 12px;
+      }
+      nav.tabs button.active {
+        border-top: none;
+        border-bottom: 2px solid var(--accent-bright);
+      }
+      .myth-card { min-width: 46%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">Velvet AI</div>
+    <div class="header-actions">
+      <select id="langSelect" class="lang-select" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिंदी (Hindi)</option>
+        <option value="mr">मराठी (Marathi)</option>
+      </select>
+      <button id="installBtn">Install</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" onclick="switchTab('health', this)">Health Q&amp;A</button>
+    <button onclick="switchTab('companion', this)">Companion</button>
+    <button onclick="switchTab('myths', this)">Myths</button>
+    <button onclick="switchTab('journal', this)">Journal</button>
+    <button onclick="switchTab('image', this)">Image Gen</button>
+  </nav>
+
+  <div class="app-container">
+
+    <!-- 1. Sexual Health & Wellness Q&A -->
+    <section id="health" class="panel active">
+      <div class="chips-row">
+        <button class="chip" onclick="useChip('health', 'How can couples improve communication about intimacy?')">Communication Tips</button>
+        <button class="chip" onclick="useChip('health', 'What makes foreplay and emotional intimacy more fulfilling?')">Intimacy &amp; Foreplay</button>
+        <button class="chip" onclick="useChip('health', 'Share common sexual health myths vs scientific facts.')">Myths vs. Facts</button>
+        <button class="chip" onclick="useChip('health', 'How do stress and sleep affect libido and desire?')">Stress &amp; Libido</button>
+      </div>
+      <div id="health-log" class="chat-log">
+        <div class="bubble ai">Welcome to a safe, judgment-free space. Ask anything about sexual health, intimacy, or wellness—in English, हिंदी, or मराठी.</div>
+      </div>
+      <div class="input-row">
+        <input id="health-input" type="text" placeholder="Ask about health, intimacy, or wellness..." onkeydown="if(event.key==='Enter') sendText('health')" />
+        <button class="btn" onclick="sendText('health')">Send</button>
+      </div>
+    </section>
+
+    <!-- 2. Companion Chat -->
+    <section id="companion" class="panel">
+      <div id="companion-log" class="chat-log">
+        <div class="bubble ai">Hey there... I'm so glad you're here with me. How has your day been feeling?</div>
+      </div>
+      <div class="input-row">
+        <input id="companion-input" type="text" placeholder="Share what's on your mind..." onkeydown="if(event.key==='Enter') sendText('companion')" />
+        <button class="btn" onclick="sendText('companion')">Send</button>
+      </div>
+    </section>
+
+    <!-- 3. Swipeable Myth-Buster Cards -->
+    <section id="myths" class="panel">
+      <div class="scroll-area">
+        <p style="font-size:0.86rem; color:var(--muted);">Swipe left or right to explore common myths &amp; facts about intimacy and sexual health.</p>
+        <div class="card-carousel" id="mythCarousel">
+          <div class="myth-card">
+            <span class="myth-badge">Myth #1 • Desire</span>
+            <h3>"Both partners always want intimacy at the exact same time."</h3>
+            <p><strong>Fact:</strong> Most couples experience a mismatch in desire (spontaneous vs. responsive). Open, low-pressure conversation builds much deeper intimacy than waiting for identical timing.</p>
+          </div>
+          <div class="myth-card">
+            <span class="myth-badge">Myth #2 • Pleasure</span>
+            <h3>"Intimacy is only about the physical finish."</h3>
+            <p><strong>Fact:</strong> Emotional closeness, touch, kissing, and unhurried presence release oxytocin and reduce stress—making the entire connection more satisfying.</p>
+          </div>
+          <div class="myth-card">
+            <span class="myth-badge">Myth #3 • Communication</span>
+            <h3>"Talking about what you like ruins the mood."</h3>
+            <p><strong>Fact:</strong> Gently sharing preferences creates trust, safety, and confidence. Knowing what feels good actually brings partners closer.</p>
+          </div>
+          <div class="myth-card">
+            <span class="myth-badge">Myth #4 • Stress &amp; Health</span>
+            <h3>"Low libido means something is permanently wrong."</h3>
+            <p><strong>Fact:</strong> Fatigue, anxiety, work stress, poor sleep, and hormonal shifts commonly lower desire temporarily. Rest, mindfulness, and healthy habits help restore balance.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Private Guided Reflection / Daily Check-in Journal -->
+    <section id="journal" class="panel">
+      <div class="scroll-area">
+        <div class="journal-form">
+          <strong style="color:var(--gold); font-size:0.95rem;">Private Daily Check-in</strong>
+          <span style="font-size:0.78rem; color:var(--muted);">Saved 100% privately on this device only.</span>
+          <select id="journalMood">
+            <option value="Calm & Connected">Mood: Calm &amp; Connected</option>
+            <option value="Lonely / Seeking Warmth">Mood: Lonely / Seeking Warmth</option>
+            <option value="Affectionate & Hopeful">Mood: Affectionate &amp; Hopeful</option>
+            <option value="Stressed / Tired">Mood: Stressed / Tired</option>
+            <option value="Curious & Reflective">Mood: Curious &amp; Reflective</option>
+          </select>
+          <textarea id="journalText" rows="3" placeholder="How are you feeling today? What brought you comfort or desire?"></textarea>
+          <button class="btn" onclick="saveJournalEntry()">Save Private Entry</button>
+        </div>
+        <div id="journalList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 5. Image Generator + Save/Download -->
+    <section id="image" class="panel">
+      <div class="input-row" style="border-top:none; padding-top:0;">
+        <input id="image-input" type="text" placeholder="Describe an intimate, cozy, or artistic scene..." onkeydown="if(event.key==='Enter') generateImage()" />
+        <button class="btn" onclick="generateImage()">Create</button>
+      </div>
+      <div class="img-controls">
+        <label>Size:
+          <select id="img-size">
+            <option value="512">512 × 512</option>
+            <option value="768">768 × 768</option>
+          </select>
+        </label>
+        <label style="display:flex; align-items:center; gap:5px;">
+          <input type="checkbox" id="img-nsfw" /> Allow NSFW
+        </label>
+      </div>
+      <div class="img-stage">
+        <div id="image-status" style="font-size:0.88rem; color:var(--muted);">Enter a prompt above to generate an image.</div>
+        <img id="image-output" style="display:none;" alt="Generated artwork" />
+        <button id="saveImgBtn" class="btn secondary" style="display:none;" onclick="downloadCurrentImage()">Save / Download Image</button>
+      </div>
+      <div id="galleryStrip" class="gallery-strip"></div>
+    </section>
+
+  </div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbw6bhSyT75cT_fosPv1LIoJIFf6SElV18btwefZUako62V3lj9Fr-RdjCKuWguzos8K/exec";
+
+  const chatHistory = { health: [], companion: [] };
+  let currentImageUrl = "";
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+    document.getElementById(tabId).classList.add("active");
+    btn.classList.add("active");
+    if (tabId === "journal") renderJournal();
+    if (tabId === "image") renderGallery();
+  }
+
+  function useChip(mode, text) {
+    document.getElementById(`${mode}-input`).value = text;
+    sendText(mode);
+  }
+
+  async function callBackend(payload) {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    return res.json();
+  }
+
+  async function sendText(mode) {
+    const input = document.getElementById(`${mode}-input`);
+    const log = document.getElementById(`${mode}-log`);
+    const lang = document.getElementById("langSelect").value;
+    const prompt = input.value.trim();
+    if (!prompt) return;
+
+    const userBubble = document.createElement("div");
+    userBubble.className = "bubble user";
+    userBubble.textContent = prompt;
+    log.appendChild(userBubble);
+    input.value = "";
+
+    const aiBubble = document.createElement("div");
+    aiBubble.className = "bubble ai";
+    aiBubble.textContent = "...";
+    log.appendChild(aiBubble);
+    log.scrollTop = log.scrollHeight;
+
+    try {
+      const historyStr = chatHistory[mode].slice(-6).join("\n");
+      const start = await callBackend({
+        action: "text_start",
+        mode: mode,
+        lang: lang,
+        prompt: prompt,
+        history: historyStr
+      });
+
+      if (!start.id) {
+        aiBubble.textContent = start.message || start.error || "Could not start generation.";
+        return;
+      }
+
+      const poll = setInterval(async () => {
+        try {
+          const status = await callBackend({ action: "text_status", id: start.id });
+          if (status.done && status.generations && status.generations.length > 0) {
+            clearInterval(poll);
+            const reply = status.generations[0].text.trim();
+            aiBubble.textContent = reply;
+            chatHistory[mode].push(`User: ${prompt}`, `Assistant: ${reply}`);
+            log.scrollTop = log.scrollHeight;
+          } else if (status.faulted) {
+            clearInterval(poll);
+            aiBubble.textContent = "Generation failed on AI Horde. Please try again.";
+          }
+        } catch (err) {
+          clearInterval(poll);
+          aiBubble.textContent = "Connection error while checking reply.";
+        }
+      }, 3000);
+    } catch (err) {
+      aiBubble.textContent = "Could not reach backend.";
+    }
+  }
+
+  async function generateImage() {
+    const prompt = document.getElementById("image-input").value.trim();
+    const statusDiv = document.getElementById("image-status");
+    const imgEl = document.getElementById("image-output");
+    const saveBtn = document.getElementById("saveImgBtn");
+    const size = Number(document.getElementById("img-size").value);
+    const nsfw = document.getElementById("img-nsfw").checked;
+    if (!prompt) return;
+
+    statusDiv.textContent = "Queued on AI Horde...";
+    imgEl.style.display = "none";
+    saveBtn.style.display = "none";
+
+    try {
+      const start = await callBackend({
+        action: "image_start",
+        prompt: prompt,
+        width: size,
+        height: size,
+        nsfw: nsfw
+      });
+
+      if (!start.id) {
+        statusDiv.textContent = start.message || start.error || "Failed to queue image.";
+        return;
+      }
+
+      const poll = setInterval(async () => {
+        try {
+          const check = await callBackend({ action: "image_check", id: start.id });
+          if (check.done) {
+            clearInterval(poll);
+            const full = await callBackend({ action: "image_status", id: start.id });
+            if (full.generations && full.generations.length > 0) {
+              currentImageUrl = full.generations[0].img;
+              imgEl.src = currentImageUrl;
+              imgEl.style.display = "block";
+              saveBtn.style.display = "inline-block";
+              statusDiv.textContent = "Ready!";
+              saveToGallery(currentImageUrl);
+            } else {
+              statusDiv.textContent = "No image returned.";
+            }
+          } else {
+            statusDiv.textContent = `Creating... (~${check.wait_time || 10}s • Queue: ${check.queue_position ?? 0})`;
+          }
+        } catch (err) {
+          clearInterval(poll);
+          statusDiv.textContent = "Error checking image status.";
+        }
+      }, 4000);
+    } catch (err) {
+      statusDiv.textContent = "Failed to reach backend.";
+    }
+  }
+
+  function downloadCurrentImage() {
+    if (!currentImageUrl) return;
+    const a = document.createElement("a");
+    a.href = currentImageUrl;
+    a.target = "_blank";
+    a.download = `velvet-ai-${Date.now()}.webp`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function saveToGallery(url) {
+    const items = JSON.parse(localStorage.getItem("velvet_gallery") || "[]");
+    items.unshift(url);
+    localStorage.setItem("velvet_gallery", JSON.stringify(items.slice(0, 12)));
+    renderGallery();
+  }
+
+  function renderGallery() {
+    const strip = document.getElementById("galleryStrip");
+    const items = JSON.parse(localStorage.getItem("velvet_gallery") || "[]");
+    strip.innerHTML = "";
+    items.forEach(url => {
+      const img = document.createElement("img");
+      img.src = url;
+      img.onclick = () => {
+        currentImageUrl = url;
+        document.getElementById("image-output").src = url;
+        document.getElementById("image-output").style.display = "block";
+        document.getElementById("saveImgBtn").style.display = "inline-block";
+      };
+      strip.appendChild(img);
+    });
+  }
+
+  // Private Daily Journal (stored locally on this device only)
+  function saveJournalEntry() {
+    const mood = document.getElementById("journalMood").value;
+    const text = document.getElementById("journalText").value.trim();
+    if (!text) return;
+
+    const entries = JSON.parse(localStorage.getItem("velvet_journal") || "[]");
+    entries.unshift({
+      date: new Date().toLocaleString(),
+      mood: mood,
+      text: text
+    });
+    localStorage.setItem("velvet_journal", JSON.stringify(entries));
+    document.getElementById("journalText").value = "";
+    renderJournal();
+  }
+
+  function deleteJournalEntry(index) {
+    const entries = JSON.parse(localStorage.getItem("velvet_journal") || "[]");
+    entries.splice(index, 1);
+    localStorage.setItem("velvet_journal", JSON.stringify(entries));
+    renderJournal();
+  }
+
+  function renderJournal() {
+    const list = document.getElementById("journalList");
+    const entries = JSON.parse(localStorage.getItem("velvet_journal") || "[]");
+    list.innerHTML = "";
+    entries.forEach((entry, idx) => {
+      const card = document.createElement("div");
+      card.className = "journal-entry";
+      card.innerHTML = `
+        <div class="journal-meta">
+          <span><strong>${entry.mood}</strong> • ${entry.date}</span>
+          <span style="cursor:pointer; color:var(--accent-bright);" onclick="deleteJournalEntry(${idx})">Delete</span>
+        </div>
+        <div style="font-size:0.9rem; line-height:1.45; white-space:pre-wrap;">${entry.text.replace(/</g, "&lt;")}</div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  // Register Service Worker for Chrome PWA Installability
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
+  }
+
+  // Handle "Install" button in the header
+  let deferredPrompt;
+  const installBtn = document.getElementById("installBtn");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = "inline-block";
+  });
+
+  installBtn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === "accepted") {
+      installBtn.style.display = "none";
+    }
+    deferredPrompt = null;
+  });
+
+  // Load saved gallery & journal on startup
+  renderGallery();
+  renderJournal();
+</script>
+</body>
+</html>
